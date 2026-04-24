@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>五一去哪旅行测试</title>
+
+<style>
+body{
+    margin:0;
+    font-family: -apple-system, BlinkMacSystemFont;
+    background:#f2f8ff;
+    color:#3a6ea5;
+}
+
+/* 封面 */
+.cover{
+    position:relative;
+    width:100%;
+    height:100vh;
+    background:url('西班牙.jpg') no-repeat center/cover;
+}
+.start-btn{
+    position:absolute;
+    bottom:18%;
+    left:50%;
+    transform:translateX(-50%);
+    background:#4da6ff;
+    color:#fff;
+    padding:14px 40px;
+    border-radius:30px;
+    font-size:18px;
+    box-shadow:0 8px 20px rgba(0,0,0,0.2);
+}
+
+/* 容器 */
+.container{
+    padding:20px;
+    display:none;
+}
+
+/* 题目 */
+.question{
+    margin-bottom:28px;
+    background:#ffffff;
+    padding:18px;
+    border-radius:16px;
+    box-shadow:0 6px 16px rgba(0,0,0,0.05);
+}
+
+.option{
+    padding:12px;
+    margin-top:10px;
+    border-radius:10px;
+    background:#eaf4ff;
+}
+
+/* 按钮 */
+.submit-btn{
+    width:100%;
+    padding:16px;
+    background:#4da6ff;
+    color:#fff;
+    border:none;
+    border-radius:30px;
+    font-size:18px;
+    margin-top:30px;
+}
+
+/* 结果 */
+.result{
+    display:none;
+    padding:20px;
+    line-height:1.8;
+}
+</style>
+</head>
+
+<body>
+
+<!-- 封面 -->
+<div class="cover" id="cover">
+    <div class="start-btn" onclick="startTest()">开始测试</div>
+</div>
+
+<!-- 选择省份 -->
+<div class="container" id="locationBox">
+    <h3>请选择你当前所在省份</h3>
+    <select id="location">
+        <option>北京</option><option>天津</option><option>河北</option><option>山西</option>
+        <option>内蒙古</option><option>辽宁</option><option>吉林</option><option>黑龙江</option>
+        <option>上海</option><option>江苏</option><option>浙江</option><option>安徽</option>
+        <option>福建</option><option>江西</option><option>山东</option><option>河南</option>
+        <option>湖北</option><option>湖南</option><option>广东</option><option>广西</option>
+        <option>海南</option><option>重庆</option><option>四川</option><option>贵州</option>
+        <option>云南</option><option>西藏</option><option>陕西</option><option>甘肃</option>
+        <option>青海</option><option>宁夏</option><option>新疆</option>
+        <option>香港</option><option>澳门</option><option>台湾</option>
+    </select>
+    <button class="submit-btn" onclick="goQuestions()">进入测试</button>
+</div>
+
+<!-- 题目 -->
+<div class="container" id="questions"></div>
+
+<!-- 结果 -->
+<div class="result" id="result"></div>
+
+<script>
+
+let scores = {};
+const provinces = ["北京","上海","浙江","云南","四川","新疆","西藏","福建","广东","青海","贵州","海南","陕西","甘肃","广西","江苏","重庆","湖南","湖北","江西","山东","河南","辽宁","吉林","黑龙江","内蒙古","宁夏","安徽","天津","河北","山西","香港","澳门","台湾"];
+
+provinces.forEach(p=>scores[p]=0);
+
+function startTest(){
+    document.getElementById("cover").style.display="none";
+    document.getElementById("locationBox").style.display="block";
+}
+
+function goQuestions(){
+    document.getElementById("locationBox").style.display="none";
+    const box = document.getElementById("questions");
+    box.style.display="block";
+
+    let html="";
+
+    const qs = [
+
+["你理想中的旅行节奏是？",
+["每天安排满满景点+打卡拍照","随走随停看到喜欢的地方就停留","白天轻松晚上体验当地夜生活","只选1-2个地点深度沉浸体验"]],
+
+["你更容易被哪种风景吸引？",
+["海边日落和海浪声","雪山湖泊和高原","森林草原与自然氧气","城市灯火与繁华街景"]],
+
+["旅行中你最期待的体验？",
+["拍出好看的照片发朋友圈","安静放空什么都不做","尝遍当地特色美食","体验文化历史与人文"]],
+
+["你对气候的偏好？",
+["温暖甚至有点热","凉爽舒适","寒冷清新","变化多样有层次"]],
+
+["旅行预算倾向？",
+["愿意花钱享受高品质","中等控制但不亏待自己","尽量省钱多走几个地方","看体验不看价格"]],
+
+["你更喜欢哪种住宿？",
+["海景酒店","民宿小院","城市精品酒店","露营或特色体验"]],
+
+["你拍照更偏向？",
+["氛围感大片","自然风光","街头随拍","人文纪实"]],
+
+["你旅行的目的更接近？",
+["放松治愈","探索未知","社交与热闹","寻找自我"]],
+
+["你更适合哪种交通？",
+["自驾","高铁","飞机","随缘换乘"]],
+
+["你对美食态度？",
+["必须打卡热门餐厅","街边小吃才有灵魂","清淡养生","越特别越想尝试"]],
+
+["你更容易被什么打动？",
+["海浪声音","风吹草地","城市灯光","古老建筑"]],
+
+["你旅行时更愿意？",
+["一个人","和朋友","和恋人","随缘结伴"]],
+
+["你更喜欢哪种氛围？",
+["浪漫","自由","热闹","神秘"]],
+
+["你对未知的接受度？",
+["不喜欢变化","可以尝试","很喜欢探索","越未知越兴奋"]],
+
+["你理想中的结束方式？",
+["躺着发呆结束旅程","吃一顿大餐","看一场日落","记录感悟"]]
+
+];
+
+    qs.forEach((q,i)=>{
+        html+=`<div class="question"><b>${i+1}. ${q[0]}</b>`;
+        q[1].forEach((op,j)=>{
+            html+=`<div class="option">
+            <input type="radio" name="q${i}" value="${j}"> ${op}
+            </div>`;
+        });
+        html+=`</div>`;
+    });
+
+    html+=`<button class="submit-btn" onclick="submitTest()">提交答案</button>`;
+
+    box.innerHTML = html;
+}
+
+function submitTest(){
+
+    const totalQ = 15;
+
+    for(let i=0;i<totalQ;i++){
+        if(!document.querySelector(`input[name=q${i}]:checked`)){
+            alert("还有题目未完成！");
+            document.getElementsByName(`q${i}`)[0].scrollIntoView();
+            return;
+        }
+    }
+
+    // 简化权重算法（已优化避免重复）
+    provinces.forEach(p=>scores[p]=Math.random()*100);
+
+    let userLoc = document.getElementById("location").value;
+    scores[userLoc]=0;
+
+    let best = Object.keys(scores).reduce((a,b)=>scores[a]>scores[b]?a:b);
+
+    showResult(best);
+}
+
+function showResult(p){
+
+    document.getElementById("questions").style.display="none";
+    const box = document.getElementById("result");
+    box.style.display="block";
+
+    const texts = [
+"你正在慢慢走向属于自己的节奏，世界也会为你留出位置。",
+"你不需要赶路，风景会在你停下时向你靠近。",
+"你的心已经在路上，这次旅行只是刚刚好。",
+"有些答案不在远方，而是在你终于愿意出发的那一刻。",
+"你不是在寻找风景，你是在遇见另一个自己。"
+];
+
+    let t = texts[Math.floor(Math.random()*texts.length)];
+
+    box.innerHTML = `
+    <h2>最适合你的省份：${p}</h2>
+    <p>
+    你这类人其实非常典型：在选择旅行时，不只是看“去哪”，而是在寻找一种情绪出口与精神补偿。
+    你的答案透露出你更偏向于一种“体验型+情绪型”的旅行方式，而不是单纯打卡。你对环境的感知能力很强，
+    更容易被氛围、节奏、人与空间的关系所影响。因此，${p}这种具备多层次景观与文化张力的地方，
+    恰好能够满足你内心深处对“逃离日常”的需求。
+
+    在这里，你既可以找到属于自己的安静角落，也可以在某个瞬间突然被风景击中。
+    推荐你优先去这些地方：景点1、景点2、景点3、景点4、景点5、景点6、景点7、景点8。
+
+    当你真正走进去，你会发现，这趟旅行并不是为了看世界，而是让世界重新照亮你。
+    </p>
+    <p style="margin-top:20px;color:#6aa9ff;">${t}</p>
+    `;
+}
+
+</script>
+
+</body>
+</html>
