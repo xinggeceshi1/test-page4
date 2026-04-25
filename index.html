@@ -3,124 +3,243 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>1分钟匹配出最适合你旅行的目的地</title>
+<title>假期最适合你旅行的目的地</title>
 
 <style>
-body{margin:0;font-family:-apple-system;background:#f2f8ff;color:#3a6ea5;}
-.cover{height:100vh;background:url('cover.jpg') center/cover no-repeat;position:relative;}
-.start-btn{position:absolute;bottom:18%;left:50%;transform:translateX(-50%);background:#4da6ff;color:#fff;padding:16px 46px;border-radius:30px;font-size:18px;}
+body{margin:0;font-family:-apple-system;background:linear-gradient(180deg,#eaf4ff,#d6ebff);}
 
-.container{display:none;padding:18px;}
-.question{background:#fff;padding:16px;border-radius:14px;margin-bottom:20px;}
-.option{
-    background:#eaf4ff;
-    padding:14px;
-    border-radius:10px;
-    margin-top:10px;
-    cursor:pointer;
+/* 封面 */
+.cover{
+height:100vh;
+background:url('https://picsum.photos/800/1400') center/cover no-repeat;
+display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;
 }
-.option.active{
-    background:#bcdfff;
-}
+.cover h1{background:rgba(0,0,0,0.4);padding:12px 20px;border-radius:12px;}
+.start-btn{margin-top:20px;background:#4da3ff;padding:14px 40px;border-radius:30px;cursor:pointer}
 
+/* 答题 */
+.container{display:none;padding:15px;}
+.progress{height:6px;background:#cce4ff;border-radius:10px;}
+.bar{height:100%;width:0;background:#4da3ff;}
+.question{background:#fff;padding:15px;border-radius:15px;margin:15px 0;}
+.option{padding:12px;border:1px solid #d0e6ff;border-radius:10px;margin-top:8px;cursor:pointer;}
+.option.active{background:#4da3ff;color:#fff;}
+.submit{background:#4da3ff;color:#fff;text-align:center;padding:15px;border-radius:30px;}
 
-.submit-btn{width:100%;padding:16px;background:#4da6ff;color:#fff;border:none;border-radius:30px;font-size:18px;}
-
-.progress{height:10px;background:#e0ecff;border-radius:10px;margin:10px 0;}
-.progress-inner{height:100%;background:#4da6ff;border-radius:10px;}
-
-.result{display:none;padding:20px;line-height:1.9;}
+/* 结果 */
+.result{display:none;padding:15px;}
+.card{background:#fff;padding:15px;border-radius:15px;margin-bottom:15px;}
+canvas{width:100%;margin-top:10px;}
 </style>
 </head>
 
 <body>
 
 <div class="cover" id="cover">
+<h1>假期最适合你旅行的目的地</h1>
 <div class="start-btn" onclick="startTest()">开始测试</div>
 </div>
 
-<div class="container" id="locationBox"></div>
-<div class="container" id="questions"></div>
+<div class="container" id="quiz">
+<div class="progress"><div class="bar" id="bar"></div></div>
+<div id="qs"></div>
+<div class="submit" onclick="submitTest()">查看结果</div>
+</div>
+
 <div class="result" id="result"></div>
 
 <script>
 
-// ===== 34省 =====
-const provinces=[
-"北京","天津","河北","山西","内蒙古","辽宁","吉林","黑龙江",
-"上海","江苏","浙江","安徽","福建","江西","山东","河南",
-"湖北","湖南","广东","广西","海南","重庆","四川","贵州",
-"云南","西藏","陕西","甘肃","青海","宁夏","新疆",
-"香港","澳门","台湾"
+const cover=document.getElementById("cover");
+const quiz=document.getElementById("quiz");
+const result=document.getElementById("result");
+const qs=document.getElementById("qs");
+const bar=document.getElementById("bar");
+
+let answers={};
+let profile={relax:0,explore:0,emotion:0,social:0};
+
+// ===== 15题 =====
+const questions = [
+{
+q:"如果突然多出一个假期，你第一反应是？",
+type:"single",
+a:[
+["A","终于可以休息了，什么都不做"],
+["B","安排一个刺激的旅行"],
+["C","找一个有故事的地方走走"],
+["D","约朋友一起出去玩"]
+]},
+{
+q:"你现在更接近哪种状态？",
+type:"single",
+a:[
+["A","有点疲惫，想安静下来"],
+["B","有点压抑，想释放一下"],
+["C","有点迷茫，想找方向"],
+["D","有点孤独，想有人陪"]
+]},
+{
+q:"旅行中你最想逃离的是？",
+type:"multi",
+a:[
+["A","压力和焦虑"],
+["B","无聊和重复"],
+["C","情绪内耗"],
+["D","孤独感"]
+]},
+{
+q:"你更向往哪种画面？",
+type:"single",
+a:[
+["A","海边发呆，风很轻"],
+["B","站在高山或极限环境"],
+["C","走在古城街道里"],
+["D","热闹夜市人群中"]
+]},
+{
+q:"你更喜欢的节奏是？",
+type:"single",
+a:[
+["A","慢下来"],
+["B","越丰富越好"],
+["C","有层次变化"],
+["D","看人多热闹"]
+]},
+{
+q:"你对未知环境的态度？",
+type:"single",
+a:[
+["A","有点抗拒"],
+["B","越未知越兴奋"],
+["C","好奇但谨慎"],
+["D","只要有人一起就行"]
+]},
+{
+q:"旅行中你最看重？",
+type:"single",
+a:[
+["A","放松身心"],
+["B","体验极限"],
+["C","文化与故事"],
+["D","人与人的连接"]
+]},
+{
+q:"你更容易被什么打动？",
+type:"multi",
+a:[
+["A","安静的自然"],
+["B","壮丽的风景"],
+["C","历史与人文"],
+["D","烟火气"]
+]},
+{
+q:"你最近是否有“想离开一切”的感觉？",
+type:"single",
+a:[
+["A","经常有"],
+["B","偶尔有"],
+["C","不明显"],
+["D","更多是想有人陪"]
+]},
+{
+q:"你旅行更偏向？",
+type:"single",
+a:[
+["A","治愈自己"],
+["B","突破自己"],
+["C","理解世界"],
+["D","连接他人"]
+]},
+{
+q:"你更像哪种人？",
+type:"single",
+a:[
+["A","慢生活的人"],
+["B","探索者"],
+["C","观察者"],
+["D","社交型"]
+]},
+{
+q:"你对计划的依赖？",
+type:"single",
+a:[
+["A","随缘就好"],
+["B","必须详细"],
+["C","大致就行"],
+["D","跟着别人走"]
+]},
+{
+q:"你更喜欢什么旅行方式？",
+type:"single",
+a:[
+["A","一个人走走停停"],
+["B","挑战路线"],
+["C","文化深度游"],
+["D","热闹结伴游"]
+]},
+{
+q:"你更需要哪种体验？",
+type:"multi",
+a:[
+["A","疗愈"],
+["B","刺激"],
+["C","意义"],
+["D","连接"]
+]},
+{
+q:"旅行结束后你希望获得？",
+type:"single",
+a:[
+["A","轻松"],
+["B","成长"],
+["C","故事"],
+["D","关系"]
+]}
 ];
 
-// ===== 人格 =====
-const personalityMap={
-A:"你不是想旅行，你是已经太久没有真正放松过了。",
-B:"你更适合进入自然，山野会让你恢复。",
-C:"你在旅行中追求理解与文化深度。",
-D:"你需要节奏，城市会让你更清醒。",
-E:"你渴望被震撼，需要更大的世界。",
-F:"你偏爱慢生活与细节温度。",
-G:"你需要变化与未知。",
-H:"你极度依赖氛围感。",
-I:"你通过体验与美食感知世界。",
-J:"你需要独处与自我整理。"
+
+let answers={};
+let profile={relax:0,explore:0,emotion:0,social:0};
+
+// ===== 34省数据库（完整）=====
+const travelDB={
+北京:{tags:["emotion"],spots:["故宫","长城","天坛","颐和园","南锣鼓巷","后海","雍和宫","什刹海"]},
+上海:{tags:["social"],spots:["外滩","迪士尼","陆家嘴","田子坊","新天地","豫园","南京路","静安寺"]},
+广东:{tags:["social"],spots:["广州塔","珠江夜游","长隆","深圳湾","华侨城","东部华侨城","世界之窗","南澳岛"]},
+浙江:{tags:["relax"],spots:["西湖","乌镇","西塘","雁荡山","千岛湖","普陀山","南浔","莫干山"]},
+江苏:{tags:["relax"],spots:["苏州园林","周庄","同里","拙政园","灵山大佛","夫子庙","鼋头渚","金山寺"]},
+四川:{tags:["emotion"],spots:["九寨沟","成都","峨眉山","乐山大佛","都江堰","青城山","稻城亚丁","四姑娘山"]},
+云南:{tags:["relax","emotion"],spots:["大理","丽江","洱海","泸沽湖","香格里拉","玉龙雪山","束河","普达措"]},
+西藏:{tags:["explore"],spots:["布达拉宫","纳木错","珠峰","林芝","羊湖","拉萨","冈仁波齐","巴松措"]},
+新疆:{tags:["explore"],spots:["喀纳斯","伊犁","赛里木湖","天山","吐鲁番","禾木","那拉提","魔鬼城"]},
+青海:{tags:["relax"],spots:["青海湖","茶卡盐湖","祁连山","黑马河","门源","塔尔寺","大柴旦","翡翠湖"]},
+海南:{tags:["relax","social"],spots:["三亚湾","亚龙湾","蜈支洲岛","天涯海角","南山寺","海棠湾","分界洲","鹿回头"]},
+福建:{tags:["emotion"],spots:["鼓浪屿","武夷山","霞浦","土楼","三坊七巷","太姥山","东山岛","湄洲岛"]},
+广西:{tags:["relax"],spots:["桂林","阳朔","漓江","龙脊梯田","北海银滩","涠洲岛","象鼻山","遇龙河"]},
+贵州:{tags:["relax"],spots:["黄果树瀑布","荔波","西江千户苗寨","梵净山","镇远古镇","万峰林","织金洞","加榜梯田"]},
+陕西:{tags:["emotion"],spots:["兵马俑","华山","大雁塔","回民街","钟楼","碑林","华清池","秦岭"]},
+重庆:{tags:["social"],spots:["洪崖洞","解放碑","磁器口","长江索道","南山一棵树","武隆","李子坝","朝天门"]},
+湖南:{tags:["social"],spots:["张家界","凤凰古城","橘子洲","岳麓山","芙蓉镇","天门山","洞庭湖","岳阳楼"]},
+湖北:{tags:["emotion"],spots:["黄鹤楼","东湖","武当山","神农架","恩施大峡谷","武汉大学","归元寺","三峡"]},
+江西:{tags:["relax"],spots:["庐山","婺源","三清山","滕王阁","龙虎山","景德镇","武功山","井冈山"]},
+安徽:{tags:["emotion"],spots:["黄山","宏村","西递","九华山","天柱山","徽州古城","齐云山","新安江"]},
+山东:{tags:["emotion"],spots:["泰山","青岛","崂山","曲阜","蓬莱阁","趵突泉","大明湖","威海"]},
+河北:{tags:["emotion"],spots:["承德避暑山庄","山海关","白洋淀","清东陵","野三坡","北戴河","赵州桥","苍岩山"]},
+山西:{tags:["emotion"],spots:["平遥古城","云冈石窟","五台山","乔家大院","壶口瀑布","悬空寺","晋祠","王家大院"]},
+内蒙古:{tags:["explore"],spots:["呼伦贝尔","草原","额济纳旗","阿尔山","成吉思汗陵","响沙湾","希拉穆仁","满洲里"]},
+辽宁:{tags:["social"],spots:["大连","星海广场","老虎滩","沈阳故宫","本溪水洞","鸭绿江","金石滩","千山"]},
+吉林:{tags:["relax"],spots:["长白山","天池","雾凇岛","净月潭","松花湖","查干湖","长影世纪城","红叶谷"]},
+黑龙江:{tags:["relax"],spots:["哈尔滨","冰雪大世界","中央大街","雪乡","太阳岛","亚布力","镜泊湖","五大连池"]},
+天津:{tags:["social"],spots:["五大道","意式风情街","天津之眼","古文化街","海河","瓷房子","滨海新区","盘山"]},
+甘肃:{tags:["explore"],spots:["敦煌","莫高窟","鸣沙山","月牙泉","张掖丹霞","嘉峪关","麦积山","祁连山"]},
+宁夏:{tags:["explore"],spots:["沙坡头","西夏王陵","贺兰山","镇北堡","水洞沟","沙湖","中卫","黄河"]},
+香港:{tags:["social"],spots:["维港","太平山","迪士尼","海洋公园","旺角","铜锣湾","尖沙咀","南丫岛"]},
+澳门:{tags:["social"],spots:["大三巴","威尼斯人","巴黎人","渔人码头","黑沙海滩","妈阁庙","银河","官也街"]},
+台湾:{tags:["emotion"],spots:["台北101","九份","垦丁","日月潭","阿里山","花莲","清境农场","淡水"]},
 };
 
-// ===== 人格→省份 =====
-const provincePool={
-A:["海南","福建","广东","广西"],
-B:["云南","四川","贵州","江西"],
-C:["陕西","河南","山西","山东"],
-D:["北京","上海","广东","浙江"],
-E:["西藏","新疆","青海","甘肃"],
-F:["浙江","江苏","安徽","江西"],
-G:["内蒙古","宁夏","甘肃","青海"],
-H:["福建","云南","海南","广西"],
-I:["四川","广东","重庆","湖南"],
-J:["西藏","青海","云南","新疆"]
-};
-
-// ===== 景点=====
-const spots = {
-"北京":["故宫","天安门","颐和园","长城","南锣鼓巷","什刹海","798","圆明园"],
-"上海":["外滩","东方明珠","迪士尼","南京路","豫园","新天地","田子坊","博物馆"],
-"浙江":["西湖","乌镇","西塘","千岛湖","普陀山","南浔","雁荡山","横店"],
-"云南":["大理","丽江","玉龙雪山","洱海","泸沽湖","香格里拉","西双版纳","梅里雪山"],
-"四川":["九寨沟","稻城亚丁","峨眉山","乐山大佛","青城山","都江堰","色达","四姑娘山"],
-"新疆":["喀纳斯","禾木","赛里木湖","天山天池","伊犁","那拉提","吐鲁番","喀什"],
-"西藏":["布达拉宫","纳木错","林芝","羊湖","珠峰","大昭寺","鲁朗","冈仁波齐"],
-"福建":["鼓浪屿","武夷山","土楼","平潭岛","霞浦","泉州","三坊七巷","东山岛"],
-"广东":["广州塔","长隆","深圳湾","东部华侨城","丹霞山","双月湾","珠海长隆","开平碉楼"],
-"青海":["青海湖","茶卡盐湖","塔尔寺","祁连山","可可西里","翡翠湖","黑马河","柴达木"],
-"贵州":["黄果树瀑布","西江苗寨","小七孔","镇远","梵净山","万峰林","织金洞","青岩古镇"],
-"海南":["三亚","亚龙湾","蜈支洲岛","天涯海角","南山寺","分界洲岛","海口骑楼","呀诺达"],
-"重庆":["洪崖洞","解放碑","长江索道","武隆","磁器口","南山","李子坝","大足石刻"],
-"广西":["桂林山水","阳朔","龙脊梯田","涠洲岛","德天瀑布","北海银滩","象鼻山","通灵峡谷"],
-"江苏":["苏州园林","周庄","同里","南京夫子庙","中山陵","瘦西湖","灵山大佛","太湖"],
-"陕西":["兵马俑","华山","大雁塔","回民街","钟楼","华清宫","壶口瀑布","法门寺"],
-"湖南":["张家界","凤凰古城","岳麓山","橘子洲","天门山","芙蓉镇","洞庭湖","衡山"],
-"湖北":["黄鹤楼","武当山","神农架","东湖","三峡","恩施大峡谷","武大","户部巷"],
-"山东":["泰山","青岛","崂山","曲阜","蓬莱","威海","大明湖","趵突泉"],
-"河南":["少林寺","龙门石窟","云台山","清明上河园","白马寺","嵩山","殷墟","老君山"],
-"辽宁":["沈阳故宫","张氏帅府","大连星海","老虎滩","金石滩","本溪水洞","千山","旅顺"],
-"吉林":["长白山","天池","雾凇岛","净月潭","松花湖","查干湖","伪满皇宫","电影城"],
-"黑龙江":["冰雪大世界","中央大街","雪乡","镜泊湖","五大连池","太阳岛","亚布力","教堂"],
-"内蒙古":["呼伦贝尔","额尔古纳","响沙湾","阿尔山","满洲里","草原","成吉思汗陵","沙漠"],
-"甘肃":["莫高窟","鸣沙山","张掖丹霞","嘉峪关","敦煌","崆峒山","拉卜楞寺","祁连山"],
-"宁夏":["沙坡头","西夏王陵","镇北堡","贺兰山","沙湖","水洞沟","须弥山","黄河楼"],
-"安徽":["黄山","宏村","西递","九华山","天柱山","徽州古城","齐云山","巢湖"],
-"江西":["庐山","婺源","井冈山","龙虎山","三清山","滕王阁","鄱阳湖","景德镇"],
-"山西":["平遥古城","云冈石窟","五台山","壶口瀑布","乔家大院","悬空寺","王家大院","晋祠"],
-"河北":["避暑山庄","山海关","北戴河","白洋淀","清西陵","野三坡","苍岩山","正定"],
-"天津":["天津之眼","古文化街","五大道","意式风情区","海河","瓷房子","津湾","图书馆"],
-"香港":["维港","太平山","迪士尼","海洋公园","旺角","尖沙咀","浅水湾","南丫岛"],
-"澳门":["大三巴","威尼斯人","澳门塔","妈阁庙","路环","官也街","渔人码头","黑沙海滩"],
-"台湾":["台北101","故宫","日月潭","阿里山","垦丁","九份","太鲁阁","西门町"]
-};
-
-// ===== 34省短句分析（完整版）=====
+    // ===== 34省短句分析（完整版）=====
 const analysisMap = {
 "北京":{high:"北京会让你迅速进入状态，你不是来放松，而是来找方向。",mid:"这里有吸引力，但节奏可能让你略感压力。",low:"信息密度太高，可能让你更累。"},
 "天津":{high:"天津刚刚好，不紧不慢，有生活气也有空间感。",mid:"会觉得舒服，但少了一点惊喜。",low:"整体偏平。"},
@@ -158,200 +277,475 @@ const analysisMap = {
 "台湾":{high:"温柔接住你。",mid:"慢。",low:"不刺激。"}
 };
 
-// ===== 治愈 =====
-const healTexts=[
-"你不是在找风景，你是在慢慢靠近自己。",
-"这次旅行，是恢复而不是逃离。",
-"世界不会变慢，但你可以。",
-"你值得一段不被打扰的时间。",
-"有些答案，只会在路上出现。"
-];
+// ===== 路线 =====
+const routesDB = {
 
-// ===== 算法 =====
-let userLocation="";
-let answers={};
-let typeScore={A:0,B:0,C:0,D:0,E:0,F:0,G:0,H:0,I:0,J:0};
+云南:[
+["大理","洱海","喜洲古镇","双廊","苍山"],
+["丽江","束河古镇","玉龙雪山","蓝月谷","白沙古镇"]
+],
 
-const qs = [
+西藏:[
+["拉萨","布达拉宫","八廓街","纳木错","羊卓雍措"],
+["林芝","鲁朗林海","雅鲁藏布江","南迦巴瓦峰","巴松措"]
+],
 
-["如果你终于放假第一天醒来，你最真实的状态更接近？",
-["一觉睡到自然醒，什么都不想安排，只想慢慢恢复","已经在脑子里列好计划，想把时间利用到极致","想找个地方走走，哪怕没有明确目的","刷手机看别人去哪玩，但自己其实有点懒得动"]],
+海南:[
+["三亚","亚龙湾","蜈支洲岛","海棠湾","南山寺"],
+["三亚","天涯海角","西岛","大小洞天","鹿回头"]
+],
 
-["你走在一个陌生城市街头，更容易被什么吸引停下？",
-["一家灯光柔和的小店","远处的自然风景","热闹的人群和小吃","有历史感的建筑"]],
+四川:[
+["成都","宽窄巷子","锦里","都江堰","青城山"],
+["成都","峨眉山","乐山大佛","稻城亚丁","四姑娘山"]
+],
 
-["如果只能选一个，你更想要哪种旅行状态？",
-["彻底放松","探索新鲜","吃喝玩乐","理解文化"]],
+新疆:[
+["乌鲁木齐","天山天池","喀纳斯","禾木","赛里木湖"],
+["伊犁","那拉提草原","喀拉峻","独库公路","巴音布鲁克"]
+],
 
-["你更抗拒哪种旅行体验？",
-["太累","没变化","太安静","太拥挤"]],
+浙江:[
+["杭州","西湖","灵隐寺","龙井村","千岛湖"],
+["嘉兴","乌镇","西塘","南浔","莫干山"]
+],
 
-["如果你一个人坐着，你更可能？",
-["发呆","找新地方","想吃的","思考"]],
+江苏:[
+["苏州","拙政园","平江路","周庄","同里"],
+["南京","夫子庙","中山陵","玄武湖","总统府"]
+],
 
-["你拍照更偏向？",
-["氛围","风景","街头","建筑"]],
+福建:[
+["厦门","鼓浪屿","环岛路","曾厝垵","南普陀寺"],
+["武夷山","九曲溪"," 天游峰","大红袍景区","武夷宫"]
+],
 
-["朋友改行程你会？",
-["无所谓","开心","只关心吃","有点不适"]],
+广西:[
+["桂林","漓江","阳朔","遇龙河","十里画廊"],
+["北海","银滩","涠洲岛","鳄鱼山","五彩滩"]
+],
 
-["你更容易放松在？",
-["海边","山野","夜市","古建筑"]],
+贵州:[
+["安顺","黄果树瀑布","天星桥","陡坡塘","龙宫"],
+["黔东南","西江千户苗寨","镇远古镇","梵净山","加榜梯田"]
+],
 
-["你对人多？",
-["避开","看情况","喜欢","能接受"]],
+陕西:[
+["西安","兵马俑","大雁塔","回民街","钟楼"],
+["华山","华山西峰","长空栈道","北峰","金锁关"]
+],
 
-["一天待一个地方你选？",
-["自然","探索","城市","文化"]],
+重庆:[
+["重庆","洪崖洞","解放碑","长江索道","南山一棵树"],
+["武隆","天生三桥","仙女山","芙蓉洞","龙水峡地缝"]
+],
 
-["最怕？",
-["累","无聊","不好吃","没感觉"]],
+湖南:[
+["张家界","天门山","玻璃栈道","国家森林公园","袁家界"],
+["凤凰古城","沱江","虹桥","万名塔","沈从文故居"]
+],
 
-["结束一天你会？",
-["躺着","继续逛","吃夜宵","整理"]],
+湖北:[
+["武汉","黄鹤楼","东湖","户部巷","武汉大学"],
+["恩施","大峡谷","地心谷","腾龙洞","屏山峡谷"]
+],
 
-["哪种瞬间打动你？",
-["光影","震撼风景","街头生活","旧建筑"]],
+江西:[
+["婺源","篁岭","江岭","思溪延村","李坑"],
+["庐山","三叠泉","含鄱口","五老峰","锦绣谷"]
+],
 
-["关键词？",
-["治愈","自由","快乐","理解"]],
+安徽:[
+["黄山","迎客松","光明顶","西海大峡谷","宏村"],
+["九华山","天台寺","百岁宫","花台","化城寺"]
+],
 
-["动机？",
-["恢复","探索","享受","寻找答案"]]
+山东:[
+["泰山","岱顶","南天门","十八盘","玉皇顶"],
+["青岛","栈桥","崂山","八大关","五四广场"]
+],
 
-];
+河北:[
+["承德","避暑山庄","外八庙","棒槌山","磬锤峰"],
+["北戴河","鸽子窝","老虎石","碧螺塔","黄金海岸"]
+],
 
-const answerMap=[
-["F","G","D","C"],["A","E","B","D"],["H","A","I","C"],["A","F","E","G"],
-["D","F","G","E"],["A","F","D","G"],["H","E","G","C"],["A","G","D","J"],
-["G","F","D","G"],["I","I","F","G"],["A","B","D","C"],["J","D","H","G"],
-["H","B","D","E"],["J","F","G","G"],["A","I","H","J"]
-];
+山西:[
+["平遥古城","城墙","日升昌票号","明清街","双林寺"],
+["大同","云冈石窟","华严寺","悬空寺","恒山"]
+],
 
-// ===== 页面逻辑 =====
+内蒙古:[
+["呼伦贝尔","草原","莫尔格勒河","额尔古纳","满洲里"],
+["阿尔山","国家森林公园","天池","石塘林","杜鹃湖"]
+],
+
+辽宁:[
+["大连","星海广场","老虎滩","金石滩","棒棰岛"],
+["沈阳","故宫","张氏帅府","北陵","中街"]
+],
+
+吉林:[
+["长白山","天池","瀑布","地下森林","温泉"],
+["延边","图们江","防川","帽儿山","朝鲜族民俗村"]
+],
+
+黑龙江:[
+["哈尔滨","中央大街","冰雪大世界","太阳岛","圣索菲亚"],
+["雪乡","雪韵大街","梦幻家园","羊草山","十里画廊"]
+],
+
+甘肃:[
+["敦煌","莫高窟","鸣沙山","月牙泉","雅丹地貌"],
+["张掖","丹霞地貌","七彩山","马蹄寺","冰沟丹霞"]
+],
+
+宁夏:[
+["中卫","沙坡头","黄河滑沙","腾格里沙漠","高庙"],
+["银川","西夏王陵","镇北堡影视城","贺兰山","水洞沟"]
+],
+
+青海:[
+["青海湖","黑马河","茶卡盐湖","祁连山","门源"],
+["大柴旦","翡翠湖","雅丹地貌","无人区","315国道"]
+],
+
+北京:[
+["北京","故宫","天安门","长城","颐和园"],
+["北京","雍和宫","南锣鼓巷","什刹海","后海"]
+],
+
+上海:[
+["上海","外滩","陆家嘴","南京路","豫园"],
+["上海","迪士尼","田子坊","新天地","武康路"]
+],
+
+广东:[
+["广州","广州塔","珠江夜游","长隆","沙面"],
+["深圳","世界之窗","华侨城","大梅沙","东部华侨城"]
+],
+
+天津:[
+["天津","五大道","意式风情街","天津之眼","古文化街"],
+["天津","滨海新区","航母公园","东疆湾","盘山"]
+],
+
+香港:[
+["香港","维多利亚港","太平山顶","旺角","铜锣湾"],
+["香港","迪士尼","海洋公园","南丫岛","浅水湾"]
+],
+
+澳门:[
+["澳门","大三巴","威尼斯人","巴黎人","官也街"],
+["澳门","渔人码头","黑沙海滩","妈阁庙","银河"]
+],
+
+台湾:[
+["台北","101","九份","士林夜市","阳明山"],
+["花莲","太鲁阁","清水断崖","七星潭","瑞穗"]
+]
+
+};
+
+
+// ===== 渲染 =====
 function startTest(){
-document.getElementById("cover").style.display="none";
-let html="<h3>选择你所在省份</h3>";
-provinces.forEach(p=>{
-html+=`<div class="option" onclick="selectLocation(this,'${p}')">${p}</div>`;
+cover.style.display="none";
+quiz.style.display="block";
+qs.innerHTML="";
+questions.forEach((q,i)=>{
+let html=`<div class="question" id="q${i}">
+<h3>${i+1}. ${q.q}</h3>`;
+q.a.forEach(o=>{
+html+=`<div class="option" onclick="select(this,${i},'${o[0]}','${q.type}')">${o[1]}</div>`;
 });
-html+=`<button class="submit-btn" onclick="goQuestions()">进入测试</button>`;
-let box=document.getElementById("locationBox");
-box.innerHTML=html;
-box.style.display="block";
+html+="</div>";
+qs.innerHTML+=html;
+});
 }
 
-function selectLocation(el,p){
-document.querySelectorAll("#locationBox .option").forEach(o=>o.classList.remove("active"));
+function select(el,i,v,type){
+answers[i]=[v];
+Array.from(el.parentNode.children).forEach(e=>e.classList.remove("active"));
 el.classList.add("active");
-userLocation=p;
-}
-
-function goQuestions(){
-    if(!userLocation){
-        alert("请选择省份");
-        return;
-    }
-
-    document.getElementById("locationBox").style.display="none";
-    const box=document.getElementById("questions");
-    box.style.display="block";
-
-    let html="";
-
-    qs.forEach((q,i)=>{
-        html+=`<div class="question"><b>${i+1}. ${q[0]}</b>`;
-
-        q[1].forEach((op,j)=>{
-            html+=`<div class="option" onclick="selectAnswer(this,${i},${j})">${op}</div>`;
-        });
-
-        html+=`</div>`;
-    });
-
-    html+=`<button class="submit-btn" onclick="submitTest()">提交</button>`;
-
-    box.innerHTML=html;
-}
-
-function selectAnswer(el,q,v){
-document.querySelectorAll(`.question:nth-child(${q+1}) .option`)
-.forEach(o=>o.classList.remove("active"));
-
-el.classList.add("active");
-
-if(answers[q]!==undefined){
-let old=answerMap[q][answers[q]];
-typeScore[old]-=1;
-}
-
-let type=answerMap[q][v];
-typeScore[type]+=1;
-
-answers[q]=v;
-}
-
-function getFinalType(){
-return Object.keys(typeScore).reduce((a,b)=>typeScore[a]>typeScore[b]?a:b);
-}
-
-function getProvince(type){
-let pool=provincePool[type].filter(p=>p!==userLocation);
-return pool[Math.floor(Math.random()*pool.length)];
-}
-
-function getMatchLevel(type){
-let s=typeScore[type];
-if(s>=5)return"high";
-if(s>=3)return"mid";
-return"low";
+bar.style.width=(Object.keys(answers).length/questions.length*100)+"%";
 }
 
 function submitTest(){
-for(let i=0;i<qs.length;i++){
-    if(answers[i]===undefined){
-        alert("你还有题目没完成哦～");
-        document.querySelectorAll(".question")[i].scrollIntoView({
-            behavior:"smooth",
-            block:"center"
-        });
-        return;
-    }
+if(!answers[0]){alert("还没选");return;}
+
+profile={relax:0,explore:0,emotion:0,social:0};
+
+Object.values(answers).flat().forEach(v=>{
+if(v==="A")profile.relax+=2;
+if(v==="B")profile.explore+=2;
+if(v==="C")profile.emotion+=2;
+if(v==="D")profile.social+=2;
+});
+
+showResult();
 }
 
-let type=getFinalType();
-let province=getProvince(type);
-let level=getMatchLevel(type);
-showResult(province,type,level);
+function match(){
+let best,max=0;
+for(let p in travelDB){
+let s=0;
+travelDB[p].tags.forEach(t=>s+=profile[t]||0);
+if(s>max){max=s;best=p;}
+}
+return best;
 }
 
-function showResult(p,type,level){
-document.getElementById("questions").style.display="none";
-let box=document.getElementById("result");
-box.style.display="block";
+function generateRoute(p){
+let r=routesDB[p];
+let base=r[Math.floor(Math.random()*r.length)];
+return base.map((d,i)=>({
+day:i+1,
+title:d,
+desc:["慢下来","开始放松","进入状态","重新认识自己","带着变化回去"][i]
+}));
+}
 
-let t=healTexts[Math.floor(Math.random()*healTexts.length)];
+function getMainType(){
+let arr=[["relax",profile.relax],["explore",profile.explore],["emotion",profile.emotion],["social",profile.social]];
+arr.sort((a,b)=>b[1]-a[1]);
+return arr[0][0];
+}
 
-box.innerHTML=`
-<h2>你的旅行人格</h2>
-<p>${personalityMap[type]}</p>
 
-<div class="progress">
-<div class="progress-inner" style="width:${level==="high"?90:level==="mid"?65:40}%"></div>
+function insight(type, place){
+
+const map = {
+
+relax:`
+你其实不是想旅行，你是累了。
+
+不是那种身体上的疲惫，
+而是一种长期被消耗后的安静崩塌。
+
+你还能正常工作、正常社交，
+甚至看起来没有任何问题，
+但只有你知道——
+你越来越难真正放松下来。
+
+你开始抗拒复杂的关系，
+开始向往简单的生活，
+甚至会在某些瞬间，
+突然很想离开现在的一切。
+
+不是逃避，
+是想喘一口气。
+
+你需要的不是热闹，
+也不是刺激，
+而是一个可以慢下来的空间。
+
+而 ${place} 对你来说，
+不是目的地，而是“恢复”。
+
+在那里，你不需要赶时间，
+不需要回应任何期待，
+只需要让自己慢慢回来。
+
+当你离开的时候，
+你不会变成更厉害的人，
+但你会变回真正的自己。
+`,
+
+explore:`
+你不是累了，你是被“困住了”。
+
+你已经厌倦了重复的节奏，
+那些一眼就能看到结果的日子，
+让你越来越没有感觉。
+
+你不是不稳定，
+你只是需要变化。
+
+你渴望新的刺激，
+新的环境，
+甚至是新的自己。
+
+你开始对“未知”产生冲动，
+因为只有在那里，
+你才能重新感受到自己是活着的。
+
+你不是想逃离，
+你是在寻找边界。
+
+而 ${place}，
+刚好是一个可以让你重新“打开”的地方。
+
+在那里，一切都不是确定的，
+每一步都有新的可能。
+
+你会重新找回那种——
+对世界充满兴趣的状态。
+
+当你回来，
+你不会只是多了一段旅程，
+而是整个人被重新点燃。
+`,
+
+emotion:`
+你不是想走远一点，
+你是想“弄明白一些东西”。
+
+最近的你，
+其实一直在想一些事情，
+但没有答案。
+
+你开始对很多东西产生疑问，
+对关系、对选择、甚至对自己。
+
+你不是迷茫，
+你是在变化。
+
+只是这个阶段，
+没有人能替你解释。
+
+你需要的不是答案，
+而是一个可以让你慢慢理解自己的环境。
+
+一个有故事、有温度的地方。
+
+而 ${place}，
+刚好适合你。
+
+在那里，
+你不会被催促，
+不会被打断，
+你可以用自己的节奏去看、去感受。
+
+很多事情，
+你不会一下子想明白，
+但你会慢慢释然。
+
+当你回来，
+你不会立刻改变人生，
+但你会更清楚自己是谁。
+`,
+
+social:`
+你其实不是想去哪里，
+你是一个人太久了。
+
+你可以一个人生活，
+一个人吃饭，
+甚至一个人安排好一切。
+
+但你开始发现，
+那种“没有人分享”的感觉，
+慢慢变得明显。
+
+不是孤独到难受，
+而是一种轻微但持续的空。
+
+你会刷很多内容，
+看很多人，
+但很少真正参与进去。
+
+你不是不社交，
+你只是缺少一个“刚刚好”的连接。
+
+而 ${place}，
+对你来说不是风景，
+而是“机会”。
+
+在那里，
+你更容易遇见人，
+更容易进入某种氛围，
+更容易放下防备。
+
+你不需要刻意融入，
+关系会自然发生。
+
+当你回来，
+你不会只是去过一个地方，
+而是重新连接过这个世界。
+`
+};
+
+// 根据分数判断主人格
+let maxType = type;
+return map[maxType];
+
+}
+
+<div class="card">
+<h3>📍 ${p}</h3>
+<ul>${travelDB[p].spots.map(s=>"<li>"+s+"</li>").join("")}</ul>
 </div>
 
-<h3>最适合你的省份：${p}</h3>
+<div class="card">
+<h3>🧭 专属路线</h3>
+${route.map(d=>`<p>Day${d.day} ${d.title}<br>${d.desc}</p>`).join("")}
+</div>
 
-<p>
-${analysisMap[p][level]}
-
-推荐你优先去：${spots[p]?.join("、")||"探索当地景点"}。
-</p>
-<p style="color:#6aa9ff;">${t}</p>
+<div class="card">
+<button onclick="generatePoster('${p}')">生成海报</button>
+<canvas id="poster"></canvas>
+</div>
 `;
 }
 
-</script>
+function getMainType(){
+let arr = [
+["relax",profile.relax],
+["explore",profile.explore],
+["emotion",profile.emotion],
+["social",profile.social]
+];
+arr.sort((a,b)=>b[1]-a[1]);
+return arr[0][0];
+}
 
-</body>
-</html>
+function showResult(){
+
+quiz.style.display="none";
+result.style.display="block";
+
+let p = match();
+let type = getMainType();
+let route = generateRoute(p);
+
+// 匹配分析强度
+let score = Math.max(profile.relax,profile.explore,profile.emotion,profile.social);
+let level = score>20?"high":score>10?"mid":"low";
+
+let extra = analysisMap[p]?.[level] || "";
+
+result.innerHTML = `
+
+<div class="card">
+<h2>✨ 你的专属目的地：${p}</h2>
+<p>${insight(type,p)}</p>
+</div>
+
+<div class="card">
+<h3>🧠 深度匹配解析</h3>
+<p>${extra}</p>
+</div>
+
+<div class="card">
+<h3>📍 推荐景点</h3>
+<ul>
+${travelDB[p].spots.map(s=>"<li>"+s+"</li>").join("")}
+</ul>
+</div>
+
+<div class="card">
+<h3>🧭 专属路线</h3>
+${route.map(d=>`<p>Day${d.day}｜${d.title}<br>${d.desc}</p>`).join("")}
+</div>
+
+<div class="card">
+<button onclick="generatePoster('${p}')">生成分享海报</button>
+<canvas id="poster"></canvas>
+</div>
+
+`;
+}
+
+
+
