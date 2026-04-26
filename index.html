@@ -29,7 +29,6 @@ display:flex;flex-direction:column;align-items:center;justify-content:center;col
 /* 结果 */
 .result{display:none;padding:15px;}
 .card{background:#fff;padding:15px;border-radius:15px;margin-bottom:15px;}
-canvas{width:100%;margin-top:10px;}
 </style>
 </head>
 
@@ -58,6 +57,7 @@ const bar=document.getElementById("bar");
 
 let answers={};
 let profile={relax:0,explore:0,emotion:0,social:0};
+
 
 // ===== 15题 =====
 const questions = [
@@ -465,14 +465,37 @@ qs.innerHTML+=html;
 }
 
 function select(el,i,v,type){
+
+if(type==="single"){
 answers[i]=[v];
 Array.from(el.parentNode.children).forEach(e=>e.classList.remove("active"));
 el.classList.add("active");
+
+}else{
+answers[i]=answers[i]||[];
+
+if(answers[i].includes(v)){
+answers[i]=answers[i].filter(x=>x!==v);
+el.classList.remove("active");
+}else{
+answers[i].push(v);
+el.classList.add("active");
+}
+}
+
 bar.style.width=(Object.keys(answers).length/questions.length*100)+"%";
 }
 
+// ===== 提交 =====
 function submitTest(){
-if(!answers[0]){alert("还没选");return;}
+
+for(let i=0;i<questions.length;i++){
+if(!answers[i]){
+document.getElementById("q"+i).scrollIntoView();
+alert("还有题没做！");
+return;
+}
+}
 
 profile={relax:0,explore:0,emotion:0,social:0};
 
@@ -486,6 +509,7 @@ if(v==="D")profile.social+=2;
 showResult();
 }
 
+// ===== 匹配 =====
 function match(){
 let best,max=0;
 for(let p in travelDB){
@@ -496,8 +520,10 @@ if(s>max){max=s;best=p;}
 return best;
 }
 
+// ===== 路线 =====
 function generateRoute(p){
 let r=routesDB[p];
+if(!r) return [];
 let base=r[Math.floor(Math.random()*r.length)];
 return base.map((d,i)=>({
 day:i+1,
@@ -506,191 +532,10 @@ desc:["慢下来","开始放松","进入状态","重新认识自己","带着变�
 }));
 }
 
+
+// ===== 主人格 =====
 function getMainType(){
-let arr=[["relax",profile.relax],["explore",profile.explore],["emotion",profile.emotion],["social",profile.social]];
-arr.sort((a,b)=>b[1]-a[1]);
-return arr[0][0];
-}
-
-
-function insight(type, place){
-
-const map = {
-
-relax:`
-你其实不是想旅行，你是累了。
-
-不是那种身体上的疲惫，
-而是一种长期被消耗后的安静崩塌。
-
-你还能正常工作、正常社交，
-甚至看起来没有任何问题，
-但只有你知道——
-你越来越难真正放松下来。
-
-你开始抗拒复杂的关系，
-开始向往简单的生活，
-甚至会在某些瞬间，
-突然很想离开现在的一切。
-
-不是逃避，
-是想喘一口气。
-
-你需要的不是热闹，
-也不是刺激，
-而是一个可以慢下来的空间。
-
-而 ${place} 对你来说，
-不是目的地，而是“恢复”。
-
-在那里，你不需要赶时间，
-不需要回应任何期待，
-只需要让自己慢慢回来。
-
-当你离开的时候，
-你不会变成更厉害的人，
-但你会变回真正的自己。
-`,
-
-explore:`
-你不是累了，你是被“困住了”。
-
-你已经厌倦了重复的节奏，
-那些一眼就能看到结果的日子，
-让你越来越没有感觉。
-
-你不是不稳定，
-你只是需要变化。
-
-你渴望新的刺激，
-新的环境，
-甚至是新的自己。
-
-你开始对“未知”产生冲动，
-因为只有在那里，
-你才能重新感受到自己是活着的。
-
-你不是想逃离，
-你是在寻找边界。
-
-而 ${place}，
-刚好是一个可以让你重新“打开”的地方。
-
-在那里，一切都不是确定的，
-每一步都有新的可能。
-
-你会重新找回那种——
-对世界充满兴趣的状态。
-
-当你回来，
-你不会只是多了一段旅程，
-而是整个人被重新点燃。
-`,
-
-emotion:`
-你不是想走远一点，
-你是想“弄明白一些东西”。
-
-最近的你，
-其实一直在想一些事情，
-但没有答案。
-
-你开始对很多东西产生疑问，
-对关系、对选择、甚至对自己。
-
-你不是迷茫，
-你是在变化。
-
-只是这个阶段，
-没有人能替你解释。
-
-你需要的不是答案，
-而是一个可以让你慢慢理解自己的环境。
-
-一个有故事、有温度的地方。
-
-而 ${place}，
-刚好适合你。
-
-在那里，
-你不会被催促，
-不会被打断，
-你可以用自己的节奏去看、去感受。
-
-很多事情，
-你不会一下子想明白，
-但你会慢慢释然。
-
-当你回来，
-你不会立刻改变人生，
-但你会更清楚自己是谁。
-`,
-
-social:`
-你其实不是想去哪里，
-你是一个人太久了。
-
-你可以一个人生活，
-一个人吃饭，
-甚至一个人安排好一切。
-
-但你开始发现，
-那种“没有人分享”的感觉，
-慢慢变得明显。
-
-不是孤独到难受，
-而是一种轻微但持续的空。
-
-你会刷很多内容，
-看很多人，
-但很少真正参与进去。
-
-你不是不社交，
-你只是缺少一个“刚刚好”的连接。
-
-而 ${place}，
-对你来说不是风景，
-而是“机会”。
-
-在那里，
-你更容易遇见人，
-更容易进入某种氛围，
-更容易放下防备。
-
-你不需要刻意融入，
-关系会自然发生。
-
-当你回来，
-你不会只是去过一个地方，
-而是重新连接过这个世界。
-`
-};
-
-// 根据分数判断主人格
-let maxType = type;
-return map[maxType];
-
-}
-
-<div class="card">
-<h3>📍 ${p}</h3>
-<ul>${travelDB[p].spots.map(s=>"<li>"+s+"</li>").join("")}</ul>
-</div>
-
-<div class="card">
-<h3>🧭 专属路线</h3>
-${route.map(d=>`<p>Day${d.day} ${d.title}<br>${d.desc}</p>`).join("")}
-</div>
-
-<div class="card">
-<button onclick="generatePoster('${p}')">生成海报</button>
-<canvas id="poster"></canvas>
-</div>
-`;
-}
-
-function getMainType(){
-let arr = [
+let arr=[
 ["relax",profile.relax],
 ["explore",profile.explore],
 ["emotion",profile.emotion],
@@ -700,22 +545,143 @@ arr.sort((a,b)=>b[1]-a[1]);
 return arr[0][0];
 }
 
+function insight(type, place){
+
+const map={
+
+relax:`
+你其实不是想旅行，你是累了。
+不是那种身体上的疲惫，
+而是一种长期被消耗后的安静崩塌。
+你还能正常工作、正常社交，
+甚至看起来没有任何问题，
+但只有你知道——
+你越来越难真正放松下来。
+你开始抗拒复杂的关系，
+开始向往简单的生活，
+甚至会在某些瞬间，
+突然很想离开现在的一切。
+不是逃避，
+是想喘一口气。
+你需要的不是热闹，
+也不是刺激，
+而是一个可以慢下来的空间。
+而 ${place} 对你来说，
+不是目的地，而是“恢复”。
+在那里，你不需要赶时间，
+不需要回应任何期待，
+只需要让自己慢慢回来。
+当你离开的时候，
+你不会变成更厉害的人，
+但你会变回真正的自己。
+`,
+
+explore:`
+你不是累了，你是被“困住了”。
+你已经厌倦了重复的节奏，
+那些一眼就能看到结果的日子，
+让你越来越没有感觉。
+你不是不稳定，
+你只是需要变化。
+你渴望新的刺激，
+新的环境，
+甚至是新的自己。
+你开始对“未知”产生冲动，
+因为只有在那里，
+你才能重新感受到自己是活着的。
+你不是想逃离，
+你是在寻找边界。
+而 ${place}，
+刚好是一个可以让你重新“打开”的地方。
+在那里，一切都不是确定的，
+每一步都有新的可能。
+你会重新找回那种——
+对世界充满兴趣的状态。
+当你回来，
+你不会只是多了一段旅程，
+而是整个人被重新点燃。
+`,
+
+emotion:`
+你不是想走远一点，
+你是想“弄明白一些东西”。
+最近的你，
+其实一直在想一些事情，
+但没有答案。
+你开始对很多东西产生疑问，
+对关系、对选择、甚至对自己。
+你不是迷茫，
+你是在变化。
+只是这个阶段，
+没有人能替你解释。
+你需要的不是答案，
+而是一个可以让你慢慢理解自己的环境。
+一个有故事、有温度的地方。
+而 ${place}，
+刚好适合你。
+在那里，
+你不会被催促，
+不会被打断，
+你可以用自己的节奏去看、去感受。
+很多事情，
+你不会一下子想明白，
+但你会慢慢释然。
+当你回来，
+你不会立刻改变人生，
+但你会更清楚自己是谁。
+`,
+
+social:`
+你其实不是想去哪里，
+你是一个人太久了。
+你可以一个人生活，
+一个人吃饭，
+甚至一个人安排好一切。
+但你开始发现，
+那种“没有人分享”的感觉，
+慢慢变得明显。
+不是孤独到难受，
+而是一种轻微但持续的空。
+你会刷很多内容，
+看很多人，
+但很少真正参与进去。
+你不是不社交，
+你只是缺少一个“刚刚好”的连接。
+
+而 ${place}，
+对你来说不是风景，
+而是“机会”。
+在那里，
+你更容易遇见人，
+更容易进入某种氛围，
+更容易放下防备。
+你不需要刻意融入，
+关系会自然发生。
+当你回来，
+你不会只是去过一个地方，
+而是重新连接过这个世界。
+`
+};
+
+return map[type];
+}
+
+// ===== 展示 =====
 function showResult(){
 
 quiz.style.display="none";
 result.style.display="block";
 
-let p = match();
-let type = getMainType();
-let route = generateRoute(p);
+let p=match();
+let type=getMainType();
+let route=generateRoute(p);
 
-// 匹配分析强度
-let score = Math.max(profile.relax,profile.explore,profile.emotion,profile.social);
-let level = score>20?"high":score>10?"mid":"low";
+let score=Math.max(profile.relax,profile.explore,profile.emotion,profile.social);
+let level=score>20?"high":score>10?"mid":"low";
 
-let extra = analysisMap[p]?.[level] || "";
+let extra=analysisMap[p]?.[level]||"";
 
-result.innerHTML = `
+result.innerHTML=`
 
 <div class="card">
 <h2>✨ 你的专属目的地：${p}</h2>
@@ -729,9 +695,7 @@ result.innerHTML = `
 
 <div class="card">
 <h3>📍 推荐景点</h3>
-<ul>
-${travelDB[p].spots.map(s=>"<li>"+s+"</li>").join("")}
-</ul>
+<ul>${travelDB[p].spots.map(s=>"<li>"+s+"</li>").join("")}</ul>
 </div>
 
 <div class="card">
@@ -739,13 +703,10 @@ ${travelDB[p].spots.map(s=>"<li>"+s+"</li>").join("")}
 ${route.map(d=>`<p>Day${d.day}｜${d.title}<br>${d.desc}</p>`).join("")}
 </div>
 
-<div class="card">
-<button onclick="generatePoster('${p}')">生成分享海报</button>
-<canvas id="poster"></canvas>
-</div>
-
 `;
 }
 
-
+</script>
+</body>
+</html>
 
