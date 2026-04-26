@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开始测试</title>
+
+<style>
+body{
+margin:0;
+font-family:-apple-system;
+background:linear-gradient(180deg,#e6f0ff,#f7fbff);
+}
+
+/* ===== 所在地 ===== */
+.location{
+padding:15px;
+}
+
+.location h2{
+font-size:18px;
+color:#1a2b4c;
+margin-bottom:10px;
+}
+
+.grid{
+display:grid;
+grid-template-columns:repeat(3,1fr);
+gap:10px;
+}
+
+.loc{
+padding:14px 0;
+background:#fff;
+border-radius:12px;
+text-align:center;
+font-size:14px;
+color:#3a4a6b;
+box-shadow:0 4px 12px rgba(0,0,0,0.05);
+}
+
+.loc.active{
+background:linear-gradient(135deg,#4da3ff,#3b82f6);
+color:#fff;
+box-shadow:0 6px 16px rgba(77,163,255,0.4);
+}
+
+.start{
+margin-top:20px;
+background:linear-gradient(135deg,#4da3ff,#3b82f6);
+color:#fff;
+text-align:center;
+padding:16px;
+border-radius:30px;
+font-size:16px;
+box-shadow:0 8px 20px rgba(77,163,255,0.4);
+}
+
+/* ===== 答题 ===== */
+.quiz{
+display:none;
+padding:15px;
+}
+
+/* 进度条 */
+.progress{
+height:6px;
+background:#dbeafe;
+border-radius:10px;
+margin-bottom:15px;
+overflow:hidden;
+}
+
+.bar{
+height:100%;
+width:0;
+background:linear-gradient(90deg,#4da3ff,#2563eb);
+transition:0.3s;
+}
+
+/* 题卡 */
+.q{
+background:#fff;
+padding:16px;
+border-radius:16px;
+margin-bottom:14px;
+box-shadow:0 6px 18px rgba(0,0,0,0.06);
+}
+
+.q h3{
+font-size:15px;
+color:#1a2b4c;
+}
+
+/* 选项 */
+.opt{
+padding:14px;
+border-radius:12px;
+margin-top:10px;
+background:#f1f6ff;
+color:#2c3e66;
+transition:0.2s;
+}
+
+.opt:active{
+transform:scale(0.97);
+}
+
+.opt.active{
+background:linear-gradient(135deg,#4da3ff,#3b82f6);
+color:#fff;
+box-shadow:0 6px 14px rgba(77,163,255,0.4);
+}
+
+/* 提交按钮 */
+.submit{
+margin-top:25px;
+background:linear-gradient(135deg,#4da3ff,#2563eb);
+color:#fff;
+text-align:center;
+padding:18px;
+border-radius:35px;
+font-size:16px;
+box-shadow:0 10px 25px rgba(77,163,255,0.4);
+}
+</style>
+</head>
+
+<body>
+
+<!-- ===== 所在地 ===== -->
+<div class="location" id="locPage">
+<h2>📍 请选择你的所在地</h2>
+
+<div class="grid" id="locList"></div>
+
+<div class="start" onclick="startQuiz()">开始测试</div>
+</div>
+
+<!-- ===== 答题 ===== -->
+<div class="quiz" id="quizPage">
+
+<div class="progress">
+<div class="bar" id="bar"></div>
+</div>
+
+<div id="qs"></div>
+
+<div class="submit" onclick="submit()">查看结果</div>
+
+</div>
+
+<script>
+
+// ===== 34省 =====
+const provinces=[
+"北京","天津","河北","山西","内蒙古",
+"辽宁","吉林","黑龙江",
+"上海","江苏","浙江","安徽","福建","江西","山东",
+"河南","湖北","湖南","广东","广西","海南",
+"重庆","四川","贵州","云南","西藏",
+"陕西","甘肃","青海","宁夏","新疆",
+"香港","澳门","台湾"
+];
+
+let userLoc="";
+const locList=document.getElementById("locList");
+
+provinces.forEach(p=>{
+let div=document.createElement("div");
+div.className="loc";
+div.innerText=p;
+
+div.onclick=()=>{
+document.querySelectorAll(".loc").forEach(e=>e.classList.remove("active"));
+div.classList.add("active");
+userLoc=p;
+};
+
+locList.appendChild(div);
+});
+
+// ===== 开始 =====
+function startQuiz(){
+if(!userLoc){
+alert("请选择所在地");
+return;
+}
+document.getElementById("locPage").style.display="none";
+document.getElementById("quizPage").style.display="block";
+renderQs();
+}
+
+const questions = [
+
+{
+q:"如果突然多出3天假期，你更可能做哪种安排？",
+type:"single",
+a:[
+["A","不做计划，在一个安静地方睡到自然醒"],
+["B","临时订票去一个没去过的地方，哪怕很远"],
+["C","挑一个有历史或故事的城市慢慢逛"],
+["D","拉上朋友一起吃喝玩乐，把行程排满"]
+]},
+
+{
+q:"最近一段时间，你最真实的感受更接近？",
+type:"single",
+a:[
+["A","身体不累，但整个人很疲惫"],
+["B","生活没有波动，有点压抑"],
+["C","脑子里很多想法，但理不清"],
+["D","没什么问题，但总觉得少了点什么"]
+]},
+
+{
+q:"如果现在让你离开所在城市，你更想逃离的是？",
+type:"multi",
+a:[
+["A","持续的压力和责任"],
+["B","重复单一的生活节奏"],
+["C","情绪反复、内耗严重"],
+["D","没有人真正陪伴的感觉"]
+]},
+
+{
+q:"你更容易沉浸在哪种场景？",
+type:"single",
+a:[
+["A","海边一个人坐很久，什么都不想"],
+["B","站在高山或极端环境，感受强烈刺激"],
+["C","在老街小巷里慢慢走，看人和故事"],
+["D","夜市、酒吧、人多的地方，气氛很满"]
+]},
+
+{
+q:"理想中的旅行节奏是？",
+type:"single",
+a:[
+["A","一天只安排一件事，甚至什么都不做"],
+["B","行程丰富紧凑，尽可能多体验"],
+["C","松紧结合，有重点有留白"],
+["D","跟着氛围走，人多就开心"]
+]},
+
+{
+q:"面对完全陌生的环境，你的第一反应是？",
+type:"single",
+a:[
+["A","有点抗拒，希望一切熟悉一点"],
+["B","很兴奋，越未知越想尝试"],
+["C","会观察一阵，再慢慢进入"],
+["D","只要有人一起，就不会不安"]
+]},
+
+{
+q:"旅行中你最看重哪种“感受”？",
+type:"single",
+a:[
+["A","真正放松下来，不被打扰"],
+["B","有冲击感，让自己有变化"],
+["C","能理解一些以前没想明白的东西"],
+["D","能遇到人、发生关系或连接"]
+]},
+
+{
+q:"你更容易被哪种瞬间打动？",
+type:"multi",
+a:[
+["A","安静的自然，比如风、海、日落"],
+["B","震撼的风景，比如雪山、峡谷"],
+["C","历史痕迹，比如老建筑、旧街区"],
+["D","人间烟火，比如市井生活"]
+]},
+
+{
+q:"你最近有没有这种感觉：想离开一切？",
+type:"single",
+a:[
+["A","经常有，而且很强烈"],
+["B","偶尔会闪过这种念头"],
+["C","不太明显，但有点压抑"],
+["D","更多是想有人一起，而不是离开"]
+]},
+
+{
+q:"如果只能选一个旅行目的，你更偏向？",
+type:"single",
+a:[
+["A","让自己恢复状态"],
+["B","打破现在的边界"],
+["C","弄清楚一些事情"],
+["D","重新建立连接"]
+]},
+
+{
+q:"别人更容易用哪句话形容你？",
+type:"single",
+a:[
+["A","你最近好像有点累"],
+["B","你一直不太安分"],
+["C","你想的太多了"],
+["D","你其实挺需要人的"]
+]},
+
+{
+q:"你对“计划”的真实态度是？",
+type:"single",
+a:[
+["A","不想被计划束缚，随意更舒服"],
+["B","必须清晰安排，时间不能浪费"],
+["C","大方向确定，细节随情况调整"],
+["D","只要有人带，我都可以"]
+]},
+
+{
+q:"如果一个人旅行，你更可能？",
+type:"single",
+a:[
+["A","找个安静地方待着，很少社交"],
+["B","主动挑战一些以前没做过的事"],
+["C","边走边看，记录和思考"],
+["D","在路上主动认识新的人"]
+]},
+
+{
+q:"你现在更需要哪种“补给”？",
+type:"multi",
+a:[
+["A","情绪疗愈，让自己稳定下来"],
+["B","刺激变化，让生活重新有感觉"],
+["C","意义感，让很多事情更清晰"],
+["D","关系感，让自己不再孤立"]
+]},
+
+{
+q:"如果这次旅行结束，你最希望带走的是？",
+type:"single",
+a:[
+["A","轻松感，整个人放下来了"],
+["B","改变感，好像不一样了"],
+["C","理解感，很多事想通了"],
+["D","连接感，和人或世界更近了"]
+]}
+
+];
+
+let answers={};
+const qs=document.getElementById("qs");
+
+function renderQs(){
+questions.forEach((q,i)=>{
+let div=document.createElement("div");
+div.className="q";
+div.id="q"+i;
+
+let html=`<h3>${i+1}. ${q.q}</h3>`;
+
+q.a.forEach(o=>{
+html+=`<div class="opt" onclick="select(this,${i},'${o[0]}','${q.type}')">${o[1]}</div>`;
+});
+
+div.innerHTML=html;
+qs.appendChild(div);
+});
+}
+
+// ===== 选择 =====
+function select(el,i,v,type){
+
+if(type==="single"){
+answers[i]=[v];
+Array.from(el.parentNode.children).forEach(e=>e.classList.remove("active"));
+el.classList.add("active");
+}else{
+answers[i]=answers[i]||[];
+
+if(answers[i].includes(v)){
+answers[i]=answers[i].filter(x=>x!==v);
+el.classList.remove("active");
+}else{
+answers[i].push(v);
+el.classList.add("active");
+}
+}
+
+// 进度条
+document.getElementById("bar").style.width=
+(Object.keys(answers).length/questions.length*100)+"%";
+}
+
+// ===== 提交 =====
+function submit(){
+
+for(let i=0;i<questions.length;i++){
+if(!answers[i]){
+document.getElementById("q"+i).scrollIntoView({behavior:"smooth"});
+alert("还有题没做！");
+return;
+}
+}
+
+// 跳转结果页
+localStorage.setItem("answers",JSON.stringify(answers));
+localStorage.setItem("loc",userLoc);
+
+window.location.href="result.html";
+}
+
+</script>
+
+</body>
+</html>
