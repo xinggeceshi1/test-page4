@@ -29,13 +29,20 @@ ul{padding-left:18px;}
 
 <script>
 
-// ✅ ===== 必须补：用户数据（正式上线这里换成答题页传来的）=====
-let profile = {
-relax:18,
-explore:10,
-emotion:14,
-social:8
-};
+// ✅ 从答题页拿数据
+let answers = JSON.parse(localStorage.getItem("answers")) || {};
+
+// ✅ 初始化人格
+let profile = {relax:0,explore:0,emotion:0,social:0};
+
+// ✅ 根据答案计算人格分数
+Object.values(answers).flat().forEach(v=>{
+if(v==="A") profile.relax += 2;
+if(v==="B") profile.explore += 2;
+if(v==="C") profile.emotion += 2;
+if(v==="D") profile.social += 2;
+});
+
 
 // ✅ ===== 必须补：主人格计算 =====
 function getMainType(){
@@ -220,8 +227,12 @@ html+=`
 document.getElementById("result").innerHTML = html;
 }
 
-// ✅ 自动执行
-showResult();
+if(!answers || Object.keys(answers).length === 0){
+  document.getElementById("result").innerHTML =
+  "<h2 style='text-align:center;margin-top:120px'>请先完成测试</h2>";
+}else{
+  showResult();
+}
 
 </script>
 
